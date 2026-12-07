@@ -9,15 +9,20 @@
 body{margin:0;font-family:Arial,sans-serif;background:#f4f5fb;color:#20213d}
 header{background:#20234b;color:white;text-align:center;padding:24px}
 header h2{color:#a995ff;margin:0}
-.hero{background:linear-gradient(135deg,#4932bd,#913be9);color:white;text-align:center;padding:45px 15px}
+.hero{background:linear-gradient(135deg,#4932bd,#913be9);color:white;text-align:center;padding:40px 15px}
 .hero h1{font-size:27px}
-button{border:0;border-radius:9px;padding:13px 20px;background:#ff8a19;color:white;font-weight:bold;margin:6px}
+button{border:0;border-radius:9px;padding:13px 20px;background:#ff8a19;color:white;font-weight:bold;margin:6px;cursor:pointer}
 main{max-width:850px;margin:auto;padding:20px}
 h2{text-align:center}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .item{background:white;padding:25px 8px;text-align:center;border-radius:14px;box-shadow:0 3px 12px #0001}
 .item b{display:block;margin-top:10px}
 footer{background:#20234b;color:white;text-align:center;padding:25px;margin-top:30px}
+.auth{background:white;max-width:420px;margin:20px auto;padding:20px;border-radius:14px;box-shadow:0 3px 12px #0001}
+.auth input{width:100%;padding:13px;margin:8px 0;border:1px solid #ccc;border-radius:8px}
+.auth button{width:100%}
+#authArea{display:none}
+#message{color:#4932bd;text-align:center;overflow-wrap:anywhere}
 @media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
@@ -26,12 +31,39 @@ footer{background:#20234b;color:white;text-align:center;padding:25px;margin-top:
 <h2>SHOVON MICRO JOBS</h2>
 <p>Work • Earn • Grow</p>
 </header>
+
 <section class="hero">
 <h1>ঘরে বসে কাজ করুন, আয় করুন!</h1>
 <p>বাংলাদেশের সবার জন্য অনলাইন মাইক্রো জব প্ল্যাটফর্ম।</p>
-<button onclick="alert('Registration coming soon')">অ্যাকাউন্ট খুলুন</button>
-<button onclick="alert('Login coming soon')">লগইন</button>
+<button id="showRegister">অ্যাকাউন্ট খুলুন</button>
+<button id="showLogin">লগইন</button>
 </section>
+
+<div class="auth" id="authArea">
+<h2 id="formTitle">অ্যাকাউন্ট খুলুন</h2>
+
+<form id="registerForm">
+<input type="email" id="regEmail" placeholder="আপনার ইমেইল" required>
+<input type="password" id="regPassword" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" minlength="6" required>
+<button type="submit">রেজিস্ট্রেশন করুন</button>
+</form>
+
+<form id="loginForm" style="display:none">
+<input type="email" id="loginEmail" placeholder="আপনার ইমেইল" required>
+<input type="password" id="loginPassword" placeholder="পাসওয়ার্ড" required>
+<button type="submit">লগইন করুন</button>
+</form>
+
+<p id="message"></p>
+<button id="closeAuth" style="background:#777">বন্ধ করুন</button>
+</div>
+
+<div class="auth" id="userArea" style="display:none;text-align:center">
+<h2>স্বাগতম!</h2>
+<p id="userEmail"></p>
+<button id="logoutBtn">লগআউট</button>
+</div>
+
 <main>
 <h2>আমাদের কাজসমূহ</h2>
 <div class="grid">
@@ -45,9 +77,108 @@ footer{background:#20234b;color:white;text-align:center;padding:25px;margin-top:
 <h2>পেমেন্ট পদ্ধতি</h2>
 <div class="item">বিকাশ ও নগদ</div>
 </main>
+
 <footer>
 <b>SHOVON MICRO JOBS</b>
 <p>© 2026 All Rights Reserved</p>
 </footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+ getAuth,
+ createUserWithEmailAndPassword,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyBgjWymCWpjGtJyktbZ-918Kk-BY7HqLug",
+ authDomain: "shovon-micro-jobs.firebaseapp.com",
+ projectId: "shovon-micro-jobs",
+ storageBucket: "shovon-micro-jobs.firebasestorage.app",
+ messagingSenderId: "731586218273",
+ appId: "1:731586218273:web:c8db4954cb383be97e1660",
+ measurementId: "G-RZHVNDE2FF"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const authArea = document.getElementById("authArea");
+const userArea = document.getElementById("userArea");
+const registerForm = document.getElementById("registerForm");
+const loginForm = document.getElementById("loginForm");
+const message = document.getElementById("message");
+
+function openForm(type) {
+ authArea.style.display = "block";
+ userArea.style.display = "none";
+ message.textContent = "";
+ if(type === "register") {
+  registerForm.style.display = "block";
+  loginForm.style.display = "none";
+  document.getElementById("formTitle").textContent = "নতুন অ্যাকাউন্ট খুলুন";
+ } else {
+  registerForm.style.display = "none";
+  loginForm.style.display = "block";
+  document.getElementById("formTitle").textContent = "লগইন করুন";
+ }
+ authArea.scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("showRegister").addEventListener("click",()=>openForm("register"));
+document.getElementById("showLogin").addEventListener("click",()=>openForm("login"));
+document.getElementById("closeAuth").addEventListener("click",()=>{
+ authArea.style.display = "none";
+});
+
+registerForm.addEventListener("submit",async(e)=>{
+ e.preventDefault();
+ message.textContent = "অ্যাকাউন্ট তৈরি হচ্ছে...";
+ try {
+  const email = document.getElementById("regEmail").value.trim();
+  const password = document.getElementById("regPassword").value;
+  await createUserWithEmailAndPassword(auth,email,password);
+  message.textContent = "অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!";
+  registerForm.reset();
+ } catch(error) {
+  message.textContent = "সমস্যা: " + error.message;
+ }
+});
+
+loginForm.addEventListener("submit",async(e)=>{
+ e.preventDefault();
+ message.textContent = "লগইন হচ্ছে...";
+ try {
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  await signInWithEmailAndPassword(auth,email,password);
+  message.textContent = "লগইন সফল হয়েছে!";
+  loginForm.reset();
+ } catch(error) {
+  message.textContent = "সমস্যা: " + error.message;
+ }
+});
+
+document.getElementById("logoutBtn").addEventListener("click",async()=>{
+ try {
+  await signOut(auth);
+ } catch(error) {
+  alert("লগআউট সমস্যা: " + error.message);
+ }
+});
+
+onAuthStateChanged(auth,(user)=>{
+ if(user) {
+  authArea.style.display = "none";
+  userArea.style.display = "block";
+  document.getElementById("userEmail").textContent = user.email;
+ } else {
+  userArea.style.display = "none";
+ }
+});
+</script>
 </body>
 </html>
