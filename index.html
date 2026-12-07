@@ -181,4 +181,120 @@ onAuthStateChanged(auth,(user)=>{
 });
 </script>
 </body>
+ <script type="module">
+import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, getDocs,
+  query, where, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBgjWymCWpjGtJyktbZ-918Kk-BY7HqLug",
+  authDomain: "shovon-micro-jobs.firebaseapp.com",
+  projectId: "shovon-micro-jobs",
+  storageBucket: "shovon-micro-jobs.firebasestorage.app",
+  messagingSenderId: "731586218273",
+  appId: "1:731586218273:web:c8db4954cb383be97e1660",
+  measurementId: "G-RZHVNDE2FF"
+};
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const adminUID = "d0C14Tgbjzc2IuVCTKDzsOBIXSH3";
+
+const section = document.createElement("section");
+section.className = "auth";
+document.querySelector("main").appendChild(section);
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    section.innerHTML = "<h2>কাজ দেখতে লগইন করুন</h2>";
+    return;
+  }
+
+  const isAdmin = user.uid === adminUID;
+
+  section.innerHTML = `
+    <h2>প্রকাশিত কাজসমূহ</h2>
+    ${isAdmin ? `
+      <h3>নতুন কাজ যোগ করুন (Admin)</h3>
+      <form id="taskForm">
+        <input id="taskTitle" placeholder="কাজের নাম" required>
+        <textarea id="taskDescription" placeholder="কাজের বিবরণ" required></textarea>
+        <input id="taskReward" type="number" min="1" step="1" placeholder="পারিশ্রমিক (টাকা)" required>
+        <button type="submit">কাজ প্রকাশ করুন</button>
+      </form>
+      <p id="taskMessage"></p>
+    ` : ""}
+    <div id="taskList">কাজ লোড হচ্ছে...</div>
+  `;
+
+  async function loadTasks() {
+    const list = document.getElementById("taskList");
+    list.textContent = "কাজ লোড হচ্ছে...";
+
+    try {
+      const q = query(
+        collection(db, "tasks"),
+        where("status", "==", "published")
+      );
+      const result = await getDocs(q);
+      list.innerHTML = "";
+
+      if (result.empty) {
+        list.textContent = "এখনো কোনো প্রকাশিত কাজ নেই।";
+        return;
+      }
+
+      result.forEach((doc) => {
+        const task = doc.data();
+        const card = document.createElement("div");
+        card.className = "item";
+
+        const title = document.createElement("h3");
+        title.textContent = task.title || "";
+
+        const description = document.createElement("p");
+        description.textContent = task.description || "";
+
+        const reward = document.createElement("b");
+        reward.textContent = "পারিশ্রমিক: " + task.reward + " টাকা";
+
+        card.append(title, description, reward);
+        list.appendChild(card);
+      });
+    } catch (error) {
+      list.textContent = "কাজ লোড হয়নি: " + error.message;
+    }
+  }
+
+  if (isAdmin) {
+    document.getElementById("taskForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = document.getElementById("taskMessage");
+      message.textContent = "কাজ যোগ হচ্ছে...";
+
+      try {
+        await addDoc(collection(db, "tasks"), {
+          title: document.getElementById("taskTitle").value.trim(),
+          description: document.getElementById("taskDescription").value.trim(),
+          reward: Number(document.getElementById("taskReward").value),
+          status: "published",
+          createdAt: serverTimestamp()
+        });
+
+        message.textContent = "কাজ সফলভাবে প্রকাশ হয়েছে!";
+        e.target.reset();
+        await loadTasks();
+      } catch (error) {
+        message.textContent = "সমস্যা: " + error.message;
+      }
+    });
+  }
+
+  await loadTasks();
+});
+ </script>
 </html>
