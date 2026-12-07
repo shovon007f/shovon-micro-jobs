@@ -297,4 +297,106 @@ onAuthStateChanged(auth, async (user) => {
   await loadTasks();
 });
  </script>
+ <script type="module">
+import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, getDocs,
+  query, where, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBgjWymCWpjGtJyktbZ-918Kk-BY7HqLug",
+  authDomain: "shovon-micro-jobs.firebaseapp.com",
+  projectId: "shovon-micro-jobs",
+  storageBucket: "shovon-micro-jobs.firebasestorage.app",
+  messagingSenderId: "731586218273",
+  appId: "1:731586218273:web:c8db4954cb383be97e1660",
+  measurementId: "G-RZHVNDE2FF"
+};
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const section = document.createElement("section");
+section.className = "auth";
+document.body.appendChild(section);
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    section.textContent = "কাজ জমা দিতে আগে লগইন করুন।";
+    return;
+  }
+
+  section.innerHTML = "<h2>কাজ সম্পন্ন করে জমা দিন</h2><div id='submissionTasks'>কাজ লোড হচ্ছে...</div>";
+
+  const list = document.getElementById("submissionTasks");
+
+  try {
+    const q = query(collection(db, "tasks"), where("status", "==", "published"));
+    const result = await getDocs(q);
+    list.innerHTML = "";
+
+    if (result.empty) {
+      list.textContent = "এখনো কোনো প্রকাশিত কাজ নেই।";
+      return;
+    }
+
+    result.forEach((taskDoc) => {
+      const task = taskDoc.data();
+      const card = document.createElement("div");
+      card.className = "item";
+
+      const title = document.createElement("h3");
+      title.textContent = task.title || "কাজ";
+
+      const description = document.createElement("p");
+      description.textContent = task.description || "";
+
+      const proof = document.createElement("textarea");
+      proof.placeholder = "কাজের প্রমাণ হিসেবে লিংক বা বিবরণ লিখুন";
+      proof.required = true;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "কাজ জমা দিন";
+
+      const message = document.createElement("p");
+
+      button.addEventListener("click", async () => {
+        if (!proof.value.trim()) {
+          message.textContent = "প্রমাণের ঘরটি পূরণ করুন।";
+          return;
+        }
+
+        button.disabled = true;
+        message.textContent = "জমা হচ্ছে...";
+
+        try {
+          await addDoc(collection(db, "submissions"), {
+            taskId: taskDoc.id,
+            userEmail: user.email || "",
+            userId: user.uid,
+            proof: proof.value.trim(),
+            status: "pending",
+            createdAt: serverTimestamp()
+          });
+
+          message.textContent = "আপনার কাজ সফলভাবে জমা হয়েছে!";
+          proof.value = "";
+        } catch (error) {
+          message.textContent = "জমা হয়নি: " + error.message;
+          button.disabled = false;
+        }
+      });
+
+      card.append(title, description, proof, button, message);
+      list.appendChild(card);
+    });
+  } catch (error) {
+    list.textContent = "সমস্যা হয়েছে: " + error.message;
+  }
+});
+ </script>
 </html>
